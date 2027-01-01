@@ -6,7 +6,7 @@ const still = matchMedia('(prefers-reduced-motion:reduce)').matches, D2R = Math.
 const FACE = {a: ['700 12px', .14 * 12], s: ['400 12.5px', .375], w: ['italic 400 14px', 1.12], b: ['400 13.5px', 0]};
 const wide = (() => { const c = document.createElement('canvas').getContext('2d'); return (t, k) => { const [f, ls] = FACE[k]; c.font = `${f} "Times New Roman",Times,Tinos,serif`; return c.measureText(k === 'a' ? t.toUpperCase() : t).width + ls * t.length; }; })();
 // tab, title, line under the title, small line above the title
-const VIEWS = [['Whole city', '3D QGIS Map of Tianjin in the 1930s', '', ''], ['Asahi Road', 'Asahi Road', 'Now Heping Road, north part', '1930s AERIAL PHOTO'], ['Rue de France', 'Rue de France', 'Now Jiefang North Road', '1930s AERIAL PHOTO'], ['Da Hutong', 'Hebei Da Hutong', 'With Jingang Bridge', '1930s AERIAL PHOTO']];
+const VIEWS = [['Whole city', '3D QGIS Map of Tianjin in the 1920s', '', ''], ['Asahi Road', 'Asahi Road', 'Now Heping Road, north part', '1930s AERIAL PHOTO'], ['Rue de France', 'Rue de France', 'Now Jiefang North Road', '1930s AERIAL PHOTO'], ['Da Hutong', 'Hebei Da Hutong', 'With Jingang Bridge', '1930s AERIAL PHOTO']];
 fetch('data.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(start).catch(e => { console.error(e); $('msg').textContent = 'The map data did not load. Please refresh the page.'; });
 
 function start(D) {
