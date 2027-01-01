@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D QGIS Map of Tianjin in the 1930s</title>
+<meta name="claude:search" content="A map of Tianjin, China, in the 1920s, seen from the air at dusk in 3D. 179 old businesses are marked on the real street plan of 1930. The viewer moves over the city, clicks a business to read its record, and compares 1930s aerial photos. Historical map of old Tientsin.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&display=swap">
+<meta name="description" content="179 old businesses of Tianjin on a 3D map of the city and on real 1930s aerial photos.">
+<style>
+:root{--ink:#0B0B0D;--gold:#F5C767;--cream:#F4F1EA;--mute:rgba(244,241,234,.55);--line:rgba(244,241,234,.15);--halo:rgba(11,11,13,.85);--serif:"Times New Roman",Times,Tinos,serif;--sans:"Times New Roman",Times,Tinos,serif;--ease:250ms cubic-bezier(.16,1,.3,1);color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.5 var(--sans);-webkit-user-select:none;user-select:none}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:0}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+a{color:var(--gold);text-underline-offset:3px}
+:focus-visible{outline:1.5px solid var(--gold);outline-offset:4px}
+
+/* the map */
+#stage,#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stage canvas{touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+
+/* names on the map: plain lettering with a thin dark outline, no boxes */
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#labels span{position:absolute;left:0;top:0;white-space:nowrap;font:400 13.5px/20px var(--sans);padding:0 6px;color:var(--cream);-webkit-text-stroke:2.5px var(--halo);paint-order:stroke fill;opacity:1;translate:0 0;transition:opacity var(--ease),translate var(--ease)}
+#labels span:not([hidden]){will-change:transform}
+#labels span[hidden]{display:block!important;visibility:hidden;opacity:0;translate:0 5px;transition:none}
+#labels.tog span[hidden]{transition:opacity var(--ease),translate var(--ease),visibility 0s 250ms}
+#labels span.d{color:rgba(244,241,234,.88)}
+#labels span.ar{font:700 12px/30px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(244,241,234,.9)}
+#labels span.st{font:400 12.5px/20px var(--sans);letter-spacing:.03em;color:#d9d3c4;-webkit-text-stroke-width:3px}
+#labels span.wt{font:italic 400 14px/20px var(--serif);letter-spacing:.08em;color:#8CA3B5}
+#labels span.on{color:var(--gold);font-weight:600}
+
+/* edge scrims, for legibility only */
+.scrim{position:fixed;left:0;right:0;z-index:2;pointer-events:none}
+.scrim.t{top:0;height:140px;background:linear-gradient(to bottom,rgba(11,11,13,.85) 0%,rgba(11,11,13,.4) 60%,transparent 100%)}
+.scrim.b{bottom:0;height:110px;background:linear-gradient(to top,rgba(11,11,13,.9) 0%,rgba(11,11,13,.4) 60%,transparent 100%)}
+
+/* title */
+header{position:fixed;left:24px;top:20px;z-index:4;pointer-events:none}
+#tag{margin:0 0 3px;font-size:11.5px;line-height:14px;font-weight:600;letter-spacing:.16em;color:var(--gold)}
+h1{margin:0;font-size:27px;line-height:1.15}
+#sub{margin:4px 0 0;font-size:14px;line-height:18px;color:rgba(244,241,234,.72)}
+#sub:empty,#tag:empty{display:none}
+#sub a{pointer-events:auto}
+
+/* top navigation */
+#tools{position:fixed;right:24px;top:14px;z-index:5;display:flex;align-items:center;gap:24px}
+.tb{position:relative;min-height:44px;font-size:15.5px;font-weight:400;line-height:20px;white-space:nowrap;color:var(--mute);transition:color 200ms ease}
+.tb::before{content:"";position:absolute;inset:0 -8px}
+.tb::after{content:"";position:absolute;left:0;right:0;top:calc(50% + 14px);height:1.5px;background:var(--gold);transform:scaleX(0);transition:transform var(--ease)}
+.tb:hover,.tb[aria-pressed=true],.tb[aria-expanded=true]{color:var(--cream)}
+.tb[aria-pressed=true]::after,.tb[aria-expanded=true]::after{transform:none}
+#rule{width:1px;height:12px;background:rgba(244,241,234,.2)}
+
+@keyframes in{from{opacity:0;transform:translateY(-6px)}}
+
+body.photo .scrim.t{height:150px;background:linear-gradient(rgba(11,11,13,.92),rgba(11,11,13,.72) 50%,transparent)}
+/* bottom index of places */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:center;padding:0 24px calc(6px + env(safe-area-inset-bottom));pointer-events:none}
+#tabs{pointer-events:auto;display:flex;gap:36px;max-width:100%;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(244,241,234,.12)}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{position:relative;flex:none;min-height:46px;font-size:13px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:var(--mute);transition:color 200ms ease}
+#tabs button:hover{color:var(--cream)}
+#tabs button::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--gold);transform:scaleX(0);transition:transform var(--ease)}
+#tabs button[aria-current=true]{color:var(--gold)}
+#tabs button[aria-current=true]::after{transform:none}
+
+/* reset the view */
+#home{position:fixed;right:24px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(11,11,13,.75);border:1px solid rgba(244,241,234,.2);display:grid;place-items:center;transition:border-color 200ms ease}
+#home::before{content:"";position:absolute;inset:-5px}
+#home:hover{border-color:var(--gold)}
+#home svg{width:16px;height:16px;fill:none;stroke:var(--cream);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* scale and north */
+#carto{position:fixed;left:24px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:flex-end;gap:16px;font-size:12.5px;font-weight:400;letter-spacing:.06em;color:rgba(244,241,234,.8)}
+#north{position:relative;width:16px;height:36px;display:grid;place-items:center}
+#north::before{content:"";position:absolute;inset:-6px -14px}
+#north svg{width:16px;height:36px;overflow:visible;fill:var(--cream);stroke:var(--halo);stroke-width:2;paint-order:stroke}
+#north text{font:700 11px var(--sans);letter-spacing:0;text-anchor:middle}
+#bar{line-height:14px;text-align:center;white-space:nowrap;border:1.5px solid rgba(244,241,234,.75);border-top:0;height:7px;-webkit-text-stroke:2px var(--halo);paint-order:stroke fill}
+#bar span{position:relative;top:-13px}
+
+/* record of one business */
+#card{position:fixed;right:24px;top:76px;z-index:6;width:328px;max-height:calc(100% - 160px);overflow:auto;background:var(--ink);border:1px solid var(--line);scrollbar-width:thin;scrollbar-color:rgba(244,241,234,.2) transparent;animation:in var(--ease)}
+#card,#about article{-webkit-user-select:text;user-select:text}
+#card figure{margin:0}
+#card img{display:block;width:100%;max-height:250px;object-fit:cover;background:#000}
+#card figcaption{font-size:14px;line-height:1.5;color:rgba(244,241,234,.62);padding:10px 20px 0}
+#card .in{padding:14px 20px 20px}
+#card h2{font-size:22px;line-height:1.2;margin:0 28px 12px 0}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 12px;font-size:15.5px}
+#card dt{color:rgba(244,241,234,.62)}
+#card dd{margin:0}
+#x{position:absolute;right:8px;top:8px;width:36px;height:36px;z-index:1;border-radius:50%;background:rgba(11,11,13,.75);font-size:19px;line-height:1}
+.sw{display:flex;gap: 2px 13px;padding:8px 20px 0;flex-wrap:wrap}
+.sw button{font-size:13.5px;font-weight:400;min-height:32px;color:var(--mute);border-bottom:1.5px solid transparent}
+.sw button[aria-pressed=true]{color:var(--cream);border-color:var(--gold)}
+.crop{height:190px;background-repeat:no-repeat;position:relative}
+.crop i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:1.5px solid var(--gold);border-radius:50%}
+
+
+/* about */
+#about{position:fixed;inset:0;z-index:8;background:rgba(11,11,13,.55);overflow:auto;animation:fade var(--ease)}
+#about article{position:relative;width:min(620px,100%);min-height:100%;margin-left:auto;padding:36px 40px 64px;background:var(--ink);border-left:1px solid var(--line);animation:side var(--ease)}
+#about h2{margin:0 48px 14px 0;font-size:32px;line-height:1.1}
+#about h3{margin:30px 0 6px;padding-top:18px;border-top:1px solid var(--line);font-size:20px;line-height:1.25}
+#about summary{cursor:pointer;min-height:44px;line-height:44px;color:var(--cream)}#about ul{margin:0;padding:0;list-style:none;font-size:14px;color:var(--mute)}#about li{padding:3px 0}
+#about p{margin:0 0 10px;color:rgba(244,241,234,.86)}
+#ax{position:absolute;right:24px;top:26px;width:44px;height:44px;font-size:22px}
+@keyframes fade{from{opacity:0}}
+@keyframes side{from{transform:translateX(32px)}}
+#msg{position:fixed;left:0;right:0;top:50%;z-index:3;padding:0 24px;text-align:center;font:italic 20px/1.4 var(--serif);-webkit-text-stroke:3px var(--halo);paint-order:stroke fill;pointer-events:none}
+
+@media(max-width:700px){
+header{left:16px;top:14px}h1{font-size:20px}#tag{margin-bottom:1px}#sub{margin-top:0;font-size:13.5px}
+#tools{left:16px;right:auto;top:50px;gap:16px}
+#tools.low{top:68px}
+nav{padding-left:0;padding-right:0;justify-content:flex-start}
+#tabs{width:100%;gap:26px;padding:0 16px;scroll-padding:0 40px}
+
+#home{right:16px}#carto{left:16px}
+#card{left:0;right:0;top:auto;bottom:calc(53px + env(safe-area-inset-bottom));width:auto;max-height:54%;border-width:1px 0}
+#card img{max-height:190px}.crop{height:150px}
+#about article{padding:26px 20px 56px;border:0}#about h2{font-size:27px}#ax{right:8px;top:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels" aria-hidden="true"></div>
+<header><p id="tag"></p><h1 id="ttl">3D QGIS Map of Tianjin in the 1930s</h1><p id="sub"></p></header>
+<div id="tools"><button class="tb" id="raw" aria-pressed="false">Top view</button><i id="rule"></i><button class="tb" id="info" aria-haspopup="dialog">About</button></div>
+<i class="scrim t"></i><i class="scrim b"></i>
+
+<div id="carto"><button id="north" aria-label="Turn north up" title="Turn north up"><svg id="needle" viewBox="0 0 16 36"><text x="8" y="8">N</text><path d="M8 12 12.5 33 8 29.5 3.500 33Z"/></svg></button><div id="bar"><span></span></div></div>
+<button id="home" aria-label="Reset the view" title="Reset the view"><svg viewBox="0 0 16 16"><path d="M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5"/><circle cx="8" cy="8" r="1.6"/></svg></button>
+<aside id="card" hidden aria-live="polite"></aside>
+<nav aria-label="Change view"><div id="tabs"></div></nav>
+<div id="msg" role="status">Loading the map…</div>
+<div id="about" hidden role="dialog" aria-modal="true" aria-label="About"><article>
+<button id="ax" aria-label="Close"></button>
+<h2>About this map</h2>
+<p>179 old businesses of Tianjin from the 1920s, on a map of 1920. The city is modeled by plane pictures of birds eye view from the University of Bristol Library in England. Each point opens a record about that business.</p>
+<p>Much of this map is a reconstruction. Most of the ordinary houses are invented in the styles that old photos show.</p>
+</article></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="scene.js"></script>
+<script src="city.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
